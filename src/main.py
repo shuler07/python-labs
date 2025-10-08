@@ -1,13 +1,11 @@
 from src.customerrors import MathExpressionError
+from os import system as sys
 
 
 class SolverM1:
     """
-    Класс для решения математический выражений. Для вычисления значения:\n
-    1. Создайте объект класса.\n
-    2. Передайте выражение в метод expr().\n
-    3. Если выражение корректно, метод expr() вернет вычисленное значение.\n
-    Поддерживаются знаки: < 0-9 . ~ $ + - * ** / // % ( ) >
+    Class for solving math expressions\n
+    Supports: 0-9 ~ $ + - / // * ** % ) (
     """
 
     def __init__(self, debug: bool = False) -> None:
@@ -15,7 +13,17 @@ class SolverM1:
         self.debug = debug
 
     def expr(self, expression: str) -> float:
-        "Вычисление значения математического выражения"
+        """
+        Calculating value of given math expression
+        Args:
+            expression (str): math expression
+        Returns:
+            float: calculated value
+        Raises:
+            MathExpressionError: wrong syntax of math expression
+            ZeroDivisionError: division by zero
+            ValueError: empry expression
+        """
 
         if self.is_expr_valid(expression):
             self.rec_count = 1
@@ -26,7 +34,16 @@ class SolverM1:
             raise MathExpressionError("Extra brackets", expression)
 
     def is_expr_valid(self, expr: str) -> bool:
-        "Проверка правильности выражения"
+        """
+        Validating expression
+        Args:
+            expr (str): math expression
+        Returns:
+            bool: is expression valid
+        Raises:
+            MathExpressionError: wrong syntax of math expression
+            ValueError: empry expression
+        """
 
         last_key = "operator"
         brackets_opened = 0
@@ -156,13 +173,19 @@ class SolverM1:
 
     def is_expr_has_edge_brackets_and_sign(self, expr: str) -> tuple[bool, str]:
         """
-        Проверка на наличие крайних скобок выражения (с учетом возможного унарного минуса / плюса перед ними).\n
-        Возвращает кортеж, где первый элемент - наличие крайних скобок, второй - символ перед ними. Например:\n~~~
-        (2 + 3 * 2) -> True, ''\n
-        ~(2 + 3 * 2) -> True, '~'\n
-        (2 + 3) * 2 -> False, ''\n
-        $(2 + 3 * 2) -> True, '$'
-        ~~~"""
+        Checking is expression has edge brackets (taking into account unary sign before it)
+        Args:
+            expr (str): math expression
+        Returns:
+            tuple ((x: bool, y: str)): x - is expression has edge brackets, y - sign before edge brackets
+        Examples:
+        ~~~
+        (2 + 3 * 2) -> (True, '')\n
+        ~(2 + 3 * 2) -> (True, '~')\n
+        (2 + 3) * 2 -> (False, '')\n
+        $(2 + 3 * 2) -> (True, '$')
+        ~~~
+        """
 
         sign = ""
         if expr[:2] == "~(" and expr[-1] == ")":
@@ -189,10 +212,14 @@ class SolverM1:
 
     def add(self, expr: str) -> float:
         """
-        1. Проверка на наличие крайних скобок выражения\n
-        2. Разбиение выражения знаками +, - на подвыражения\n
-        3. Для каждого подвыражения вычисляется mul()\n
-        4. Выполнение всех операций сложения и вычитания между вычисленными подвыражениями
+        1. Checking is expression has edge brackets\n
+        2. Spliting an expression into subexpressions by signs +, -\n
+        3. For each subexpression mul() is called\n
+        4. Completing all operations +, - between calculated subexpressions
+        Args:
+            expr (str): math expression
+        Returns:
+            float: calculated expression
         """
 
         hasEdgeBrackets, sign = self.is_expr_has_edge_brackets_and_sign(expr)
@@ -242,10 +269,14 @@ class SolverM1:
 
     def mul(self, expr: str) -> float:
         """
-        1. Проверка на наличие крайних скобок выражения\n
-        2. Разбиение выражения знаками *, /, //, % на подвыражения\n
-        3. Для каждого подвыражения вычисляется pow()\n
-        4. Выполнение всех операций умножения и деления  между вычисленными подвыражениями
+        1. Checking is expression has edge brackets, if it has - add() is called\n
+        2. Spliting an expression into subexpressions by signs *, /, //, %\n
+        3. For each subexpression pow() is called\n
+        4. Completing all operations *, /, //, % between calculated subexpressions
+        Args:
+            expr (str): math expression
+        Returns:
+            float: calculated expression
         """
 
         if self.is_expr_has_edge_brackets_and_sign(expr)[0]:
@@ -319,10 +350,14 @@ class SolverM1:
 
     def pow(self, expr: str) -> float:
         """
-        1. Проверка на наличие крайних скобок выражения\n
-        2. Разбиение выражения знаком ** на подвыражения\n
-        3. Для каждого подвыражения вычисляется unary()\n
-        4. Выполнение всех операций возведения в степень между вычисленными подвыражениями (справа налево)
+        1. Checking is expression has edge brackets, if it has - add() is called\n
+        2. Spliting an expression into subexpressions by sign **\n
+        3. For each subexpression unary() is called\n
+        4. Completing all operations ** between calculated subexpressions
+        Args:
+            expr (str): math expression
+        Returns:
+            float: calculated expression
         """
 
         if self.is_expr_has_edge_brackets_and_sign(expr)[0]:
@@ -371,10 +406,13 @@ class SolverM1:
 
     def unary(self, expr: str) -> float:
         """
-        1. Проверка на наличие крайних скобок выражения\n
-        2. Проверка количества рекурсий\n
-        3.1. Если 1 рекурсия - вычисление primary() от выражения\n
-        3.2. Если более 1 рекурсии - возвращение числа с его знаком
+        1. Checking is expression has edge brackets, if it has - add() is called\n
+        2. Checking the count of recursions\n
+        3. If 1 recursion - primary() is called, else returns number with its sign
+        Args:
+            expr (str): math expression
+        Returns:
+            float: calculated expression
         """
 
         if self.is_expr_has_edge_brackets_and_sign(expr)[0]:
@@ -397,7 +435,13 @@ class SolverM1:
                 return float(expr) if "." in expr else int(expr)
 
     def primary(self, expr: str) -> float:
-        "Возвращение итогового числа с его знаком"
+        """
+        Calculating final number with its sign
+        Args:
+            expr (str): number
+        Returns:
+            float: number with its sign
+        """
         isReverse = expr[0] == "~"
         expr = expr.replace("~", "").replace("$", "")
         if not isReverse:
@@ -407,17 +451,23 @@ class SolverM1:
 
 
 def main() -> None:
-    "Создание объекта класса SolverM1, при помощи которого вычисляются значения математических выражений"
+    "Creating object SolverM1() and accepting math expressions from user"
+
     solver = SolverM1()
+    flag = True
 
-    count = 1
+    sys("cls")
     while True:
-        expression = input(f"{count}. Введите выражение: ")
+        if flag:
+            print(f"{'＞﹏<': <14}(type 'Q' to quit)")
+        expression = input(f"\n{'(～￣▽￣)~': <14}Type expression: ")
 
+        if expression == "Q":
+            break
         answer = solver.expr(expression)
-        print("Ответ:", answer, "\n")
+        print("Answer:", answer)
 
-        count += 1
+        flag = False
 
 
 if __name__ == "__main__":
